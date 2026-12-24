@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <climits>
 #include <iomanip>
+#include <limits>
+#include <sstream>
 #include <random>
 #include <cinttypes>
 
