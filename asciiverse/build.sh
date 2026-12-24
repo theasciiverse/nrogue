@@ -15,8 +15,12 @@ exe=
 case "${CROSS:-$(uname -s)}" in
   *mingw* | MINGW* | MSYS* | UCRT* | CLANG*)
     flags="$flags -Iasciiverse/windows ${PDCURSES:+-I$PDCURSES}"
+    # MSYS2 keeps its curses.h in a folder of its own and builds the library
+    # with these defines
+    [ -n "${PDCURSES:-}" ] ||
+      flags="$flags -I${MINGW_PREFIX:-}/include/pdcurses -DPDC_WIDE -DPDC_FORCE_UTF8"
     libs="${PDCURSES:+$PDCURSES/wincon/pdcurses.a}"
-    libs="${libs:--lpdcurses} -static -lwinmm -lgdi32 -luser32"
+    libs="${libs:--lpdcurses_wincon} -static -lwinmm -lgdi32 -luser32"
     exe=.exe ;;
   Darwin) libs="-lncurses" ;;
   *)
