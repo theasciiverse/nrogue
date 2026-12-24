@@ -9,6 +9,8 @@
 # on macOS, with static PDCurses (MSYS2) on Windows. The SDL tilesets in
 # resources/ are not in the archives.
 
+# Public since December 24, 2026.
+
 name: asciiverse-release
 
 on:
