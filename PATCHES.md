@@ -41,8 +41,8 @@ Rules, monsters, maps and texts are upstream's. The game has no ending yet
 
 ## Packaging
 
-- `src/extra/util.h`: includes `<sstream>` and `<limits>`, which it uses and
-  Apple's compiler does not find by accident.
+- `src/extra/util.h`: includes `<iterator>`, `<limits>` and `<sstream>`, which
+  it uses and clang's library does not bring in by accident.
 - `asciiverse/build.sh`, `asciiverse/windows/ncurses.h` (new): build the curses
   version without CMake, without the embedded SDL tilesets, with PDCurses on
   Windows.
