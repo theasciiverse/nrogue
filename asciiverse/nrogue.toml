@@ -1,0 +1,46 @@
+schema_version = 1
+id = "nrogue"
+kind = "game"
+title = "NROGUE"
+description = "A soldier on vacation, a village with a closed mine, and sixteen floors under it: an old-school roguelike made to need nothing but a terminal."
+year = 2018
+license = "MIT"
+repo = "theasciiverse/nrogue"
+provenance = "The first commit is from September 27, 2018. The author set out to write a roguelike with as little as possible: one binary and a terminal library."
+changes = "PATCHES.md"
+topics = ["dungeon-crawler", "fantasy", "permadeath", "procedural", "turn-based", "shops", "curses", "cpp"]
+genre = "roguelike"
+
+[developer]
+name = "Asciiverse"
+url = "https://asciiverse.sh"
+
+# master at ffa4d24 (November 13, 2026); upstream's numbered versions stop at
+# v0.3-pre-alpha. PATCHES.md in theasciiverse/nrogue
+[upstream]
+name = "xterminal86"
+url = "https://github.com/xterminal86/nrogue"
+git = "https://github.com/xterminal86/nrogue"
+
+# obituary.txt and an optional config.txt in $XDG_STATE_HOME/nrogue;
+# LOG_LEVEL=debug logs to stderr
+[exec]
+game = "nrogue"
+args = []
+
+[min_terminal]
+cols = 80
+rows = 24
+
+[requires]
+utf8 = true
+color = "256"
+mouse = false
+
+# 100x30, asciiverse/record-preview.sh: the title, the village, the mine
+[media]
+cast = "asciiverse/nrogue.cast"
+thumbnail_at = 1.5
+
+[release]
+source = "github"
