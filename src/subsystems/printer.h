@@ -351,10 +351,8 @@ class Printer
 
   private:
     #ifndef USE_SDL
-    bool ContainsColorMap(size_t hashToCheck);
-    bool ColorIndexExists(size_t hashToCheck);
-
-    NColor GetNColor(const uint32_t& htmlColor);
+    short NearestColor(const uint32_t& htmlColor);
+    void UseColor(size_t color);
     size_t GetOrSetColor(const uint32_t& htmlColorFg,
                          const uint32_t& htmlColorBg);
     std::pair<int, int> AlignText(int x,
@@ -364,11 +362,10 @@ class Printer
 
     void PrepareFrameBuffer();
 
-    std::unordered_map<size_t, ColorPair> _colorMap;
-    std::unordered_map<size_t, short> _colorIndexMap;
+    std::unordered_map<size_t, int> _colorMap;
+    std::unordered_map<uint32_t, short> _colorIndexMap;
 
-    short _colorPairsGlobalIndex = 1;
-    short _colorGlobalIndex = 8;
+    int _colorPairsGlobalIndex = 1;
 
     std::vector<std::vector<FBPixel>> _frameBuffer;
     #endif

@@ -10,7 +10,7 @@ HelpState::HelpState()
 
   _keymap[0] = s;
 
-  s = Util::StringFormat("'%c' '%c' '%c' or numpad for movement",
+  s = Util::StringFormat("'%c' '%c' '%c' or arrows / numpad for movement",
                          ALT_K4,
                          ALT_K5,
                          ALT_K6);

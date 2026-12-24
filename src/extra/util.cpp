@@ -1,5 +1,7 @@
 #include "util.h"
 
+#include <thread>
+
 #include "application.h"
 #include "printer.h"
 #include "timer.h"
@@ -1398,12 +1400,7 @@ namespace Util
       return;
     }
 
-    auto tp1 = Clock::now();
-    auto tp2 = tp1;
-    while (std::chrono::duration_cast<Ms>(tp2 - tp1).count() < (int32_t)delayMs)
-    {
-      tp2 = Clock::now();
-    }
+    std::this_thread::sleep_for(Ms(delayMs));
   }
 
   // ===========================================================================

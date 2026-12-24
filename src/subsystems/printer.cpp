@@ -4,6 +4,7 @@
 #include "map.h"
 #include "util.h"
 #include "embedded.h"
+#include "session.h"
 
 #ifdef DEBUG_BUILD
 #include "logger.h"
@@ -941,21 +942,6 @@ bool Printer::InitForCurses()
   TerminalWidth = mx;
   TerminalHeight = my;
 
-  //
-  // Enforce colors of standard ncurses colors
-  // because some colors aren't actually correspond to their
-  // "names", e.g. COLOR_BLACK isn't actually black, but grey,
-  // so we redefine it.
-  //
-  init_color(COLOR_BLACK,   0,    0,    0);
-  init_color(COLOR_WHITE,   1000, 1000, 1000);
-  init_color(COLOR_RED,     1000, 0,    0);
-  init_color(COLOR_GREEN,   0,    1000, 0);
-  init_color(COLOR_BLUE,    0,    0,    1000);
-  init_color(COLOR_CYAN,    0,    1000, 1000);
-  init_color(COLOR_MAGENTA, 1000, 0,    1000);
-  init_color(COLOR_YELLOW,  1000, 1000, 0);
-
   PrepareFrameBuffer();
 
   return true;
@@ -963,47 +949,73 @@ bool Printer::InitForCurses()
 
 // =============================================================================
 
-const std::unordered_map<size_t, ColorPair>& Printer::GetValidColorsCache()
+//
+// The game thinks in 24 bit colors. Redefining the terminal's palette for them
+// only works in some terminals, so every color goes to the nearest of the 216
+// + 24 fixed ones of the 256 color palette (or of the first 8).
+//
+short Printer::NearestColor(const uint32_t& htmlColor)
 {
-  return _colorMap;
-}
+  auto found = _colorIndexMap.find(htmlColor);
+  if (found != _colorIndexMap.end())
+  {
+    return found->second;
+  }
 
-// =============================================================================
+  const int r = (htmlColor & _maskR) >> 16;
+  const int g = (htmlColor & _maskG) >> 8;
+  const int b = (htmlColor & _maskB);
 
-bool Printer::ContainsColorMap(size_t hashToCheck)
-{
-  return (_colorMap.count(hashToCheck) == 1);
-}
+  auto distance = [&](int r2, int g2, int b2)
+  {
+    return 3 * (r - r2) * (r - r2)
+         + 4 * (g - g2) * (g - g2)
+         + 2 * (b - b2) * (b - b2);
+  };
 
-// =============================================================================
+  short best = 0;
+  int bestDistance = distance(0, 0, 0);
 
-bool Printer::ColorIndexExists(size_t hashToCheck)
-{
-  return (_colorIndexMap.count(hashToCheck) == 1);
-}
+  auto consider = [&](int index, int r2, int g2, int b2)
+  {
+    const int d = distance(r2, g2, b2);
+    if (d < bestDistance)
+    {
+      best = index;
+      bestDistance = d;
+    }
+  };
 
-// =============================================================================
+  if (COLORS >= 256)
+  {
+    static const int steps[] = { 0, 95, 135, 175, 215, 255 };
+    best = 16;
+    for (int i = 0; i < 216; i++)
+    {
+      consider(16 + i, steps[i / 36], steps[(i / 6) % 6], steps[i % 6]);
+    }
+    for (int i = 0; i < 24; i++)
+    {
+      const int grey = 8 + 10 * i;
+      consider(232 + i, grey, grey, grey);
+    }
+  }
+  else
+  {
+    static const short ansi[] =
+    {
+      COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW,
+      COLOR_BLUE, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE
+    };
+    for (int i = 1; i < 8; i++)
+    {
+      consider(ansi[i],
+               (i & 1) ? 200 : 0, (i & 2) ? 200 : 0, (i & 4) ? 200 : 0);
+    }
+  }
 
-NColor Printer::GetNColor(const uint32_t& htmlColor)
-{
-  NColor ret;
-
-  int valueR = ((htmlColor & _maskR) >> 16);
-  int valueG = ((htmlColor & _maskG) >> 8);
-  int valueB = (htmlColor  & _maskB);
-
-  //
-  // ncurses color component has range from 0 to 1000
-  //
-  int scaledValueR = (valueR / 255.0) * 1000;
-  int scaledValueG = (valueG / 255.0) * 1000;
-  int scaledValueB = (valueB / 255.0) * 1000;
-
-  ret.R = scaledValueR;
-  ret.G = scaledValueG;
-  ret.B = scaledValueB;
-
-  return ret;
+  _colorIndexMap[htmlColor] = best;
+  return best;
 }
 
 // =============================================================================
@@ -1011,54 +1023,44 @@ NColor Printer::GetNColor(const uint32_t& htmlColor)
 size_t Printer::GetOrSetColor(const uint32_t& htmlColorFg,
                               const uint32_t& htmlColorBg)
 {
-  std::string fgColorStr = Util::StringFormat("#%06X", htmlColorFg);
-  std::string bgColorStr = Util::StringFormat("#%06X", htmlColorBg);
+  short fg = NearestColor(htmlColorFg);
+  const short bg = NearestColor(htmlColorBg);
 
-  std::string composition = fgColorStr + bgColorStr;
-
-  std::hash<std::string> hasher;
-
-  size_t hash = hasher(composition);
-
-  if (!ContainsColorMap(hash))
+  //
+  // Two different colors must not melt into one, or things get invisible.
+  //
+  if (fg == bg && (htmlColorFg & 0xFFFFFF) != (htmlColorBg & 0xFFFFFF)
+   && COLORS >= 256 && bg >= 232)
   {
-    auto fg = GetNColor(htmlColorFg);
-    auto bg = GetNColor(htmlColorBg);
-
-    short hashFg = hasher(fgColorStr);
-    short hashBg = hasher(bgColorStr);
-
-    if (!ColorIndexExists(hashFg))
-    {
-      fg.ColorIndex = _colorGlobalIndex;
-      _colorIndexMap[hashFg] = _colorGlobalIndex++;
-      init_color(fg.ColorIndex, fg.R, fg.G, fg.B);
-    }
-    else
-    {
-      fg.ColorIndex = _colorIndexMap[hashFg];
-    }
-
-    if (!ColorIndexExists(hashBg))
-    {
-      bg.ColorIndex = _colorGlobalIndex;
-      _colorIndexMap[hashBg] = _colorGlobalIndex++;
-      init_color(bg.ColorIndex, bg.R, bg.G, bg.B);
-    }
-    else
-    {
-      bg.ColorIndex = _colorIndexMap[hashBg];
-    }
-
-    ColorPair cp = { fg, bg, _colorPairsGlobalIndex++ };
-    _colorMap[hash] = cp;
-
-    init_pair(_colorMap[hash].PairIndex,
-              _colorIndexMap[hashFg],
-              _colorIndexMap[hashBg]);
+    fg = (bg < 254) ? bg + 2 : bg - 2;
   }
 
-  return hash;
+  return ((size_t)fg << 16) | (size_t)bg;
+}
+
+// =============================================================================
+
+void Printer::UseColor(size_t color)
+{
+  auto found = _colorMap.find(color);
+  if (found == _colorMap.end())
+  {
+    //
+    // All pairs are taken: start over. Whatever is on the screen is drawn
+    // again in full with every Render().
+    //
+    const int last = std::min(COLOR_PAIRS, 32767) - 1;
+    if (_colorPairsGlobalIndex > last)
+    {
+      _colorMap.clear();
+      _colorPairsGlobalIndex = 1;
+    }
+
+    init_pair(_colorPairsGlobalIndex, color >> 16, color & 0xFFFF);
+    found = _colorMap.emplace(color, _colorPairsGlobalIndex++).first;
+  }
+
+  attr_set(A_NORMAL, found->second, nullptr);
 }
 
 // =============================================================================
@@ -1118,9 +1120,8 @@ void Printer::Print(const int& x,
   size_t hash = GetOrSetColor(htmlColorFg, htmlColorBg);
   auto textPos = AlignText(x, y, align, text);
 
-  attron(COLOR_PAIR(_colorMap[hash].PairIndex));
-  mvprintw(textPos.first, textPos.second, text.data());
-  attroff(COLOR_PAIR(_colorMap[hash].PairIndex));
+  UseColor(hash);
+  mvaddstr(textPos.first, textPos.second, text.data());
 }
 
 // =============================================================================
@@ -1133,9 +1134,8 @@ void Printer::Print(const int& x,
 {
   size_t hash = GetOrSetColor(htmlColorFg, htmlColorBg);
 
-  attron(COLOR_PAIR(_colorMap[hash].PairIndex));
+  UseColor(hash);
   mvaddch(y, x, ch);
-  attroff(COLOR_PAIR(_colorMap[hash].PairIndex));
 }
 
 // =============================================================================
@@ -1151,46 +1151,7 @@ void Printer::PrintFB(const int& x, const int& y,
     return;
   }
 
-  //
-  // Black & White mode for Windows due to PDCurses not handling colors
-  // correctly.
-  //
-
-  #if !(defined(__unix__) || defined(__linux__))
-
-  uint32_t tmpFg;
-  uint32_t tmpBg;
-
-  if (htmlColorFg == Colors::Black
-   && htmlColorBg == Colors::Black)
-  {
-    // For invisible and not discovered tiles
-
-    tmpFg = Colors::Black;
-    tmpBg = Colors::Black;
-  }
-  else if (htmlColorBg != Colors::Black)
-  {
-    tmpFg = Colors::Black;
-    tmpBg = (htmlColorBg == Colors::FogOfWar)
-            ? Colors::FogOfWar
-            : Colors::White;
-  }
-  else
-  {
-    tmpFg = (htmlColorFg == Colors::FogOfWar)
-            ? Colors::FogOfWar
-            : Colors::White;
-    tmpBg = Colors::Black;
-  }
-
-  size_t hash = GetOrSetColor(tmpFg, tmpBg);
-
-  #else
-
   size_t hash = GetOrSetColor(htmlColorFg, htmlColorBg);
-
-  #endif
 
   _frameBuffer[x][y].Character = ch;
   _frameBuffer[x][y].ColorPairHash = hash;
@@ -1485,9 +1446,8 @@ void Printer::Render()
   {
     for (size_t y = 0; y < TerminalHeight; y++)
     {
-      attron(COLOR_PAIR(_colorMap[_frameBuffer[x][y].ColorPairHash].PairIndex));
+      UseColor(_frameBuffer[x][y].ColorPairHash);
       mvaddch(y, x, _frameBuffer[x][y].Character);
-      attroff(COLOR_PAIR(_colorMap[_frameBuffer[x][y].ColorPairHash].PairIndex));
     }
   }
 
@@ -1570,6 +1530,8 @@ void Printer::AddMessage(const std::string& message,
 
 void Printer::AddMessage(const GameLogMessageData& data)
 {
+  LogInfo("%s", data.Message.data());
+
   //
   // There are messages in log and current message is the same as the last one.
   //

@@ -5,6 +5,7 @@
 #include "printer.h"
 #include "timer.h"
 #include "util.h"
+#include "session.h"
 
 GameState::GameState() :
   _tw(Printer::TerminalWidth),
@@ -118,7 +119,46 @@ int GameState::GetKeyDown()
 #else
 int GameState::GetKeyDown()
 {
-  return getch();
+  //
+  // InitCurses() lets getch() wait for a moment, or an idle game would keep a
+  // processor busy.
+  //
+  int key = getch();
+  switch (key)
+  {
+    case ERR:
+      return -1;
+
+    case KEY_RESIZE:
+      clear();
+      Game::gApp.ForceDrawCurrentState();
+      return -1;
+
+#ifdef __PDCURSES__
+    case KEY_A1: key = NUMPAD_7; break;
+    case KEY_A2: key = NUMPAD_8; break;
+    case KEY_A3: key = NUMPAD_9; break;
+    case KEY_B1: key = NUMPAD_4; break;
+    case KEY_B3: key = NUMPAD_6; break;
+    case KEY_C1: key = NUMPAD_1; break;
+    case KEY_C2: key = NUMPAD_2; break;
+    case KEY_C3: key = NUMPAD_3; break;
+    case PADENTER:
+#endif
+    case '\r':
+    case KEY_ENTER:
+      key = VK_ENTER;
+      break;
+
+    case 8:
+    case 127:
+    case KEY_BACKSPACE:
+      key = VK_BACKSPACE;
+      break;
+  }
+
+  LogDebug("key %d", key);
+  return key;
 }
 #endif
 

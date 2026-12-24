@@ -11,6 +11,7 @@
 #include <cinttypes>
 
 #include "globals.h"
+#include "session.h"
 #include "position.h"
 #include "item-data.h"
 
@@ -61,12 +62,8 @@
 #ifdef USE_SDL
   #define ConsoleLog(format, ...) SDL_Log(format, ##__VA_ARGS__)
 #else
-  #define ConsoleLog(format, ...)    \
-    do                               \
-    {                                \
-      printf(format, ##__VA_ARGS__); \
-      fflush(stdout);                \
-    } while(false)
+  #define ConsoleLog(format, ...) \
+    LogWarn(format, ##__VA_ARGS__)
 #endif
 
 // Coded Map

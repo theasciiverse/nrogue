@@ -37,7 +37,6 @@ void DevConsole::Init()
   _objectHandles[ObjectHandleType::ANY]    = nullptr;
 
   StdOut("Copyright (C) 1992, Lance Wilson Productions");
-  StdOut("\"Ryder, nigga!\"");
   StdOut("");
   StdOut("Type 'help commands' for a list of available commands");
   StdOut("Hit 'TAB' for autocompletion, numpad to scroll.");

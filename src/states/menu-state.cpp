@@ -26,10 +26,7 @@ void MenuState::Init()
 
   PrepareGrassTiles();
 
-  using Path = std::filesystem::path;
-
-  Path p = Strings::SaveFileName;
-  _saveFileFound = std::filesystem::exists(p);
+  _saveFileFound = false;  // there is no loading yet
 }
 
 // =============================================================================

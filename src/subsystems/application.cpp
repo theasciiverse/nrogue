@@ -42,6 +42,7 @@
 #include "globals.h"
 #include "map-level-base.h"
 #include "util.h"
+#include "session.h"
 
 #ifdef DEBUG_BUILD
 #include "logger.h"
@@ -210,6 +211,8 @@ void Application::ChangeState(const GameStates& gameStateIndex)
   _currentState = (gameStateIndex == GameStates::EXIT_GAME)
                   ? nullptr
                   : _gameStates[gameStateIndex].get();
+
+  LogDebug("state %d", (int)gameStateIndex);
 
   if (_currentState != nullptr)
   {
@@ -394,7 +397,7 @@ void Application::DrawAttackCursor(int x, int y,
 
 void Application::WriteObituary(bool wasKilled)
 {
-  std::ofstream postMortem("obituary.txt");
+  std::ofstream postMortem(Session::StatePath("obituary.txt"));
 
   std::stringstream ss;
 
@@ -891,7 +894,7 @@ bool Application::InitGraphics()
 bool Application::InitCurses()
 {
   initscr();
-  nodelay(stdscr, true);    // non-blocking getch()
+  timeout(15);              // getch() gives up after 15 ms
   keypad(stdscr, true);     // enable numpad
   use_extended_names(true); // enable modifier keys
   noecho();
@@ -947,7 +950,14 @@ bool Application::InitSDL()
 
 void Application::LoadConfig()
 {
-  NRS::LoadResult res = _loadedConfig.Load("config.txt");
+  const std::string configPath = Session::ConfigPath();
+  if (configPath.empty())
+  {
+    return;
+  }
+
+  LogInfo("config: %s", configPath.data());
+  NRS::LoadResult res = _loadedConfig.Load(configPath);
   switch (res)
   {
     case NRS::LoadResult::INVALID_FORMAT:

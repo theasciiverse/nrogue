@@ -176,7 +176,11 @@ void MainState::HandleInput()
     break;
     // -------------------------------------------------------------------------
     case 'S':
-      Game::gApp.ChangeState(GameStates::SAVE_GAME_STATE);
+      //
+      // Upstream writes save.nrg here and quits, but nothing can load it yet.
+      //
+      Game::gPrnt.AddMessage("There is no saving: a run lasts one sitting");
+      Update(true);
       break;
     // -------------------------------------------------------------------------
 #ifdef DEBUG_BUILD
