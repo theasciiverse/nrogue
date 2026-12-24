@@ -525,8 +525,10 @@ void Map::RemoveDestroyed()
 
       case GameObjectLayer::TRIGGERS:
       {
-        DeleteFromCollection(level->FinishTurnTriggers, go->ObjectId());
-        DeleteFromCollection(level->GlobalTriggers, go->ObjectId());
+        // the first call may already delete it
+        const uint64_t id = go->ObjectId();
+        DeleteFromCollection(level->FinishTurnTriggers, id);
+        DeleteFromCollection(level->GlobalTriggers, id);
       }
       break;
 
@@ -561,6 +563,8 @@ void Map::ChangeLevel(MapType levelToChange, bool goingDown)
   player.VisibilityRadius.Set(CurrentLevel->VisibilityRadius);
 
   CurrentLevel->AdjustCamera();
+
+  LogInfo("level: %s", CurrentLevel->LevelName.data());
 }
 
 // =============================================================================

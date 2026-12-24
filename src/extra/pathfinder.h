@@ -71,15 +71,18 @@ class Pathfinder
     int FindCheapestElement(const std::vector<PathNode>& list);
     int TraverseCost(const Position& p1, const Position& p2);
 
+    //
+    // currentNode by value: it comes from openList, which grows in here.
+    //
     void LookAround(const CharV2& map,
-                    const PathNode& node,
+                    const PathNode node,
                     std::vector<PathNode>& openList,
                     std::vector<PathNode>& closedList,
                     const std::vector<char>& mapTilesToIgnore,
                     bool eightDirs);
 
     void LookAround(MapLevelBase* mapRef,
-                    const PathNode& node,
+                    const PathNode node,
                     std::vector<PathNode>& openList,
                     std::vector<PathNode>& closedList,
                     const std::vector<char>& mapTilesToIgnore,

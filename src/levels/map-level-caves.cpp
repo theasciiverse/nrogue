@@ -428,6 +428,11 @@ void MapLevelCaves::CreateRivers()
     {
       p.Set(start.X + offset.X, start.Y + offset.Y);
 
+      if (!Util::IsInsideMap(p, MapSize, false))
+      {
+        continue;
+      }
+
       if (MapArray[p.X][p.Y]->Image == '.')
       {
         GameObjectInfo t;

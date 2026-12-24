@@ -138,7 +138,7 @@ Pathfinder::BuildRoad(MapLevelBase* mapRef,
 // =============================================================================
 
 void Pathfinder::LookAround(const CharV2& map,
-                            const PathNode& currentNode,
+                            const PathNode currentNode,
                             std::vector<PathNode>& openList,
                             std::vector<PathNode>& closedList,
                             const std::vector<char>& mapTilesToIgnore,
@@ -155,6 +155,11 @@ void Pathfinder::LookAround(const CharV2& map,
     coordinate.X = currentNode.Coordinate.X + p.X;
     coordinate.Y = currentNode.Coordinate.Y + p.Y;
 
+    if (!IsInsideMap(coordinate))
+    {
+      continue;
+    }
+
     bool walkable = true;
     for (auto& o : mapTilesToIgnore)
     {
@@ -165,7 +170,7 @@ void Pathfinder::LookAround(const CharV2& map,
       }
     }
 
-    if (!IsInsideMap(coordinate) || !walkable)
+    if (!walkable)
     {
       continue;
     }
@@ -209,7 +214,7 @@ void Pathfinder::LookAround(const CharV2& map,
 // =============================================================================
 
 void Pathfinder::LookAround(MapLevelBase* mapRef,
-                            const PathNode& currentNode,
+                            const PathNode currentNode,
                             std::vector<PathNode>& openList,
                             std::vector<PathNode>& closedList,
                             const std::vector<char>& mapTilesToIgnore,
@@ -226,6 +231,11 @@ void Pathfinder::LookAround(MapLevelBase* mapRef,
 
     coordinate.X = currentNode.Coordinate.X + p.X;
     coordinate.Y = currentNode.Coordinate.Y + p.Y;
+
+    if (!IsInsideMap(coordinate))
+    {
+      continue;
+    }
 
     bool walkable = true;
 
@@ -256,7 +266,7 @@ void Pathfinder::LookAround(MapLevelBase* mapRef,
       }
     }
 
-    if (!IsInsideMap(coordinate) || !walkable)
+    if (!walkable)
     {
       continue;
     }
